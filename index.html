@@ -2,123 +2,83 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>KRL Green Line 4x2</title>
   <style>
     :root {
-      --bg-deep: #06130d;
-      --bg-glow: rgba(16, 185, 129, 0.22);
-      --glass: rgba(10, 34, 24, 0.78);
-      --glass-border: rgba(52, 211, 153, 0.28);
+      --bg-glow: rgba(16, 185, 129, 0.24);
+      --glass: rgba(10, 34, 24, 0.94);
+      --glass-border: rgba(52, 211, 153, 0.3);
       --emerald: #10b981;
       --emerald-bright: #34d399;
       --ink-dark: #032215;
       --text: #ecfdf5;
       --muted: #9ad1b8;
+      --scale: 1;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: 12px;
+    html, body {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      background: transparent;
       color: var(--text);
-      background:
-        radial-gradient(circle at 18% 15%, var(--bg-glow), transparent 55%),
-        radial-gradient(circle at 85% 85%, rgba(5, 150, 105, 0.25), transparent 55%),
-        var(--bg-deep);
+      touch-action: manipulation pinch-zoom;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: 4px;
     }
     .widget-4x2 {
       width: min(440px, 100%);
       aspect-ratio: 2 / 1;
-      background: linear-gradient(155deg, rgba(16, 63, 43, 0.88), var(--glass));
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      transform: scale(var(--scale));
+      transform-origin: top center;
+      background:
+        radial-gradient(circle at 18% 15%, var(--bg-glow), transparent 55%),
+        linear-gradient(155deg, rgba(16, 63, 43, 0.96), var(--glass));
       border: 1px solid var(--glass-border);
-      border-radius: 26px;
+      border-radius: 24px;
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(167, 243, 208, 0.18);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(167, 243, 208, 0.18);
     }
-    .top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .route {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--emerald-bright);
-      box-shadow: 0 0 10px var(--emerald-bright);
-    }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .route { display: inline-flex; align-items: center; gap: 7px; font-size: 0.88rem; font-weight: 700; }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--emerald-bright); box-shadow: 0 0 10px var(--emerald-bright); }
     .controls { display: flex; gap: 5px; }
     button {
-      background: rgba(16, 185, 129, 0.14);
+      background: rgba(16, 185, 129, 0.16);
       color: var(--text);
-      border: 1px solid rgba(110, 231, 183, 0.25);
+      border: 1px solid rgba(110, 231, 183, 0.26);
       border-radius: 999px;
       padding: 4px 9px;
       font-size: 0.7rem;
       cursor: pointer;
-      transition: 0.15s ease;
     }
-    button.active {
-      background: linear-gradient(135deg, var(--emerald-bright), var(--emerald));
-      color: var(--ink-dark);
-      font-weight: 800;
-      border-color: transparent;
-    }
-    .main {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .eta {
-      font-size: clamp(1.95rem, 7vw, 2.65rem);
-      font-weight: 800;
-      line-height: 1;
-      color: var(--emerald-bright);
-      text-shadow: 0 0 22px rgba(16, 185, 129, 0.35);
-      font-variant-numeric: tabular-nums;
-    }
+    button.active { background: linear-gradient(135deg, var(--emerald-bright), var(--emerald)); color: var(--ink-dark); font-weight: 800; border-color: transparent; }
+    .main { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .eta { font-size: clamp(1.95rem, 7vw, 2.65rem); font-weight: 800; line-height: 1; color: var(--emerald-bright); font-variant-numeric: tabular-nums; }
     .meta { text-align: right; }
-    .train { font-size: 0.84rem; font-weight: 600; color: var(--text); }
+    .train { font-size: 0.84rem; font-weight: 600; }
     .clock { font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .bottom {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.71rem;
-      color: var(--muted);
-    }
+    .bottom { display: flex; justify-content: space-between; font-size: 0.71rem; color: var(--muted); }
   </style>
 </head>
 <body>
   <section class="widget-4x2" aria-label="Widget KRL Green Line 4x2">
     <div class="top">
-      <div class="route">
-        <span class="dot"></span>
-        <span id="routeLabel">RU → THB</span>
-      </div>
+      <div class="route"><span class="dot"></span><span id="routeLabel">RU → THB</span></div>
       <div class="controls">
         <button id="btnRuThb" class="active" type="button">RU→THB</button>
         <button id="btnThbRu" type="button">THB→RU</button>
         <button id="btnSwap" type="button">Swap</button>
       </div>
     </div>
-
     <div class="main">
       <div class="eta" id="countdown">--:--</div>
       <div class="meta">
@@ -126,7 +86,6 @@
         <div class="clock" id="clockWib">--:--:-- WIB</div>
       </div>
     </div>
-
     <div class="bottom">
       <span id="statusText">API: shiorilabs</span>
       <span id="followingText">Berikutnya: --:--</span>
@@ -134,6 +93,12 @@
   </section>
 
   <script>
+    const params = new URLSearchParams(location.search);
+    const scale = parseFloat(params.get("s"));
+    if (!Number.isNaN(scale) && scale >= 0.5 && scale <= 2.5) {
+      document.documentElement.style.setProperty("--scale", String(scale));
+    }
+
     const API_BASE = "https://data.commute.shiorilabs.id";
     let dir = "RU_THB";
     let schedule = [];
@@ -156,10 +121,7 @@
       for (let m = 5 * 60; m <= 23 * 60 + 45; m += 18) {
         const hh = String(Math.floor(m / 60)).padStart(2, "0");
         const mm = String(m % 60).padStart(2, "0");
-        list.push({
-          time: `${hh}:${mm}`,
-          dest: direction === "RU_THB" ? "Tanah Abang" : "Rangkasbitung"
-        });
+        list.push({ time: `${hh}:${mm}`, dest: direction === "RU_THB" ? "Tanah Abang" : "Rangkasbitung" });
       }
       return list;
     }
@@ -181,7 +143,6 @@
             dest: item.destination || item.dest || (dir === "RU_THB" ? "Tanah Abang" : "Rangkasbitung")
           }))
           .filter((x) => /^\d{2}:\d{2}$/.test(x.time));
-
         if (!filtered.length) throw new Error("Kosong");
         schedule = filtered;
         statusEl.textContent = "API: live";
@@ -228,10 +189,7 @@
 
     btnRuThb.addEventListener("click", () => { dir = "RU_THB"; loadSchedule(); });
     btnThbRu.addEventListener("click", () => { dir = "THB_RU"; loadSchedule(); });
-    document.getElementById("btnSwap").addEventListener("click", () => {
-      dir = dir === "RU_THB" ? "THB_RU" : "RU_THB";
-      loadSchedule();
-    });
+    document.getElementById("btnSwap").addEventListener("click", () => { dir = dir === "RU_THB" ? "THB_RU" : "RU_THB"; loadSchedule(); });
 
     loadSchedule();
     setInterval(renderTick, 1000);
