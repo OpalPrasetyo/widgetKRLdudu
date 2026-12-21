@@ -6,9 +6,10 @@
   <title>KRL Green Line 4x2</title>
   <style>
     :root {
-      --bg-glow: rgba(16, 185, 129, 0.24);
-      --glass: rgba(10, 34, 24, 0.94);
-      --glass-border: rgba(52, 211, 153, 0.3);
+      --bg-deep: #06130d;
+      --bg-glow: rgba(16, 185, 129, 0.22);
+      --glass: rgba(10, 34, 24, 0.78);
+      --glass-border: rgba(52, 211, 153, 0.28);
       --emerald: #10b981;
       --emerald-bright: #34d399;
       --ink-dark: #032215;
@@ -16,31 +17,30 @@
       --muted: #9ad1b8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    html, body {
-      width: 100%;
-      margin: 0;
-      padding: 0;
-      background: transparent;
-      color: var(--text);
-    }
     body {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 15%, var(--bg-glow), transparent 55%),
+        radial-gradient(circle at 85% 85%, rgba(5, 150, 105, 0.25), transparent 55%),
+        var(--bg-deep);
     }
     .widget-4x2 {
       width: min(440px, 100%);
       aspect-ratio: 2 / 1;
-      background:
-        radial-gradient(circle at 18% 15%, var(--bg-glow), transparent 55%),
-        linear-gradient(155deg, rgba(16, 63, 43, 0.96), var(--glass));
+      background: linear-gradient(155deg, rgba(16, 63, 43, 0.88), var(--glass));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--glass-border);
-      border-radius: 24px;
+      border-radius: 26px;
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(167, 243, 208, 0.18);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(167, 243, 208, 0.18);
     }
     .top {
       display: flex;
@@ -65,13 +65,14 @@
     }
     .controls { display: flex; gap: 5px; }
     button {
-      background: rgba(16, 185, 129, 0.16);
+      background: rgba(16, 185, 129, 0.14);
       color: var(--text);
-      border: 1px solid rgba(110, 231, 183, 0.26);
+      border: 1px solid rgba(110, 231, 183, 0.25);
       border-radius: 999px;
       padding: 4px 9px;
       font-size: 0.7rem;
       cursor: pointer;
+      transition: 0.15s ease;
     }
     button.active {
       background: linear-gradient(135deg, var(--emerald-bright), var(--emerald));
@@ -139,3 +140,102 @@
 
     const routeLabel = document.getElementById("routeLabel");
     const countdownEl = document.getElementById("countdown");
+    const nextTrainEl = document.getElementById("nextTrain");
+    const followingEl = document.getElementById("followingText");
+    const statusEl = document.getElementById("statusText");
+    const clockEl = document.getElementById("clockWib");
+    const btnRuThb = document.getElementById("btnRuThb");
+    const btnThbRu = document.getElementById("btnThbRu");
+
+    function getWibNow() {
+      return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
+    }
+
+    function buildFallbackSchedule(direction) {
+      const list = [];
+      for (let m = 5 * 60; m <= 23 * 60 + 45; m += 18) {
+        const hh = String(Math.floor(m / 60)).padStart(2, "0");
+        const mm = String(m % 60).padStart(2, "0");
+        list.push({
+          time: `${hh}:${mm}`,
+          dest: direction === "RU_THB" ? "Tanah Abang" : "Rangkasbitung"
+        });
+      }
+      return list;
+    }
+
+    async function loadSchedule() {
+      const station = dir === "RU_THB" ? "RU" : "THB";
+      routeLabel.textContent = dir === "RU_THB" ? "RU → THB" : "THB → RU";
+      btnRuThb.classList.toggle("active", dir === "RU_THB");
+      btnThbRu.classList.toggle("active", dir === "THB_RU");
+
+      try {
+        const res = await fetch(`${API_BASE}/v1/schedules/${station}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.data || data.schedules || []);
+        const filtered = rows
+          .map((item) => ({
+            time: String(item.time || item.departure || item.etd || "").slice(0, 5),
+            dest: item.destination || item.dest || (dir === "RU_THB" ? "Tanah Abang" : "Rangkasbitung")
+          }))
+          .filter((x) => /^\d{2}:\d{2}$/.test(x.time));
+
+        if (!filtered.length) throw new Error("Kosong");
+        schedule = filtered;
+        statusEl.textContent = "API: live";
+      } catch {
+        schedule = buildFallbackSchedule(dir);
+        statusEl.textContent = "Fallback ±18m";
+      }
+      renderTick();
+    }
+
+    function renderTick() {
+      const wib = getWibNow();
+      const hh = String(wib.getHours()).padStart(2, "0");
+      const mm = String(wib.getMinutes()).padStart(2, "0");
+      const ss = String(wib.getSeconds()).padStart(2, "0");
+      clockEl.textContent = `${hh}:${mm}:${ss} WIB`;
+
+      const nowSec = wib.getHours() * 3600 + wib.getMinutes() * 60 + wib.getSeconds();
+      const upcoming = schedule
+        .map((item) => {
+          const [h, m] = item.time.split(":").map(Number);
+          const sec = h * 3600 + m * 60;
+          return { ...item, diff: sec >= nowSec ? sec - nowSec : null };
+        })
+        .filter((x) => x.diff !== null)
+        .sort((a, b) => a.diff - b.diff);
+
+      if (!upcoming.length) {
+        countdownEl.textContent = "OFF";
+        nextTrainEl.textContent = "Tidak ada jadwal";
+        followingEl.textContent = "Berikutnya: --:--";
+        return;
+      }
+
+      const first = upcoming[0];
+      const remMin = Math.floor(first.diff / 60);
+      const remSec = first.diff % 60;
+      countdownEl.textContent = `${String(remMin).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
+      nextTrainEl.textContent = `${first.time} · ${first.dest}`;
+
+      const second = upcoming[1];
+      followingEl.textContent = second ? `Berikutnya: ${second.time}` : "Kereta terakhir";
+    }
+
+    btnRuThb.addEventListener("click", () => { dir = "RU_THB"; loadSchedule(); });
+    btnThbRu.addEventListener("click", () => { dir = "THB_RU"; loadSchedule(); });
+    document.getElementById("btnSwap").addEventListener("click", () => {
+      dir = dir === "RU_THB" ? "THB_RU" : "RU_THB";
+      loadSchedule();
+    });
+
+    loadSchedule();
+    setInterval(renderTick, 1000);
+    setInterval(loadSchedule, 60000);
+  </script>
+</body>
+</html>
